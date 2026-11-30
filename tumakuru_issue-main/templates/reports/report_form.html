@@ -1,0 +1,448 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+{% block title %}Report an Issue{% endblock %}
+
+{% block content %}
+<div class="page-hero">
+  <div class="container px-4">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li><li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li><li class="breadcrumb-item active">Report Issue</li></ol></nav>
+    <h1 class="mt-2">Report a Civic Issue</h1>
+    <p style="opacity:.75; margin:0">Your report earns <strong style="color:var(--gold-light)">5 civic points</strong>. Every report helps Tumakuru grow better.</p>
+  </div>
+  <div class="page-hero-tricolor"></div>
+</div>
+
+<div class="container px-4 py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+
+      <!-- Points reminder banner -->
+      <div style="background:linear-gradient(135deg,var(--navy),var(--navy-mid)); border-radius:var(--radius); padding:20px 24px; margin-bottom:28px; display:flex; align-items:center; gap:16px; color:white; flex-wrap:wrap">
+        <div style="font-size:32px; color:var(--gold-light)"><i class="fas fa-star"></i></div>
+        <div style="flex:1">
+          <div style="font-weight:700; font-size:15px">Earn 5 Civic Points for This Report</div>
+          <div style="font-size:13px; color:rgba(255,255,255,.65); margin-top:2px">
+            You currently have <strong style="color:var(--gold-light)">{{ user.profile.points }} points</strong>. 
+            You need <strong style="color:var(--gold-light)">{{ user.profile.points_to_next_certificate }} more points</strong> for your next Best Citizen Certificate.
+          </div>
+        </div>
+        <div style="text-align:center; background:rgba(255,255,255,.08); padding:12px 20px; border-radius:10px; flex-shrink:0">
+          <div style="font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:700; color:var(--gold-light); line-height:1">{{ user.profile.points }}</div>
+          <div style="font-size:11px; color:rgba(255,255,255,.55)">Current Points</div>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" id="reportForm">
+        {% csrf_token %}
+
+        <!-- Section 1: Issue Details -->
+        <div class="form-section mb-4">
+          <div class="form-section-header">
+            <div class="d-flex align-items-center gap-3">
+              <div style="background:rgba(255,255,255,.15); border-radius:8px; width:36px; height:36px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-exclamation-circle"></i></div>
+              <div>
+                <div style="font-weight:700">Issue Details</div>
+                <div style="font-size:12px; opacity:.65">Describe the civic problem clearly</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-section-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Issue Title <span class="text-danger">*</span></label>
+                {{ form.title|add_class:"form-control" }}
+                {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Issue Category <span class="text-danger">*</span></label>
+                {{ form.category|add_class:"form-select" }}
+                {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Priority Level</label>
+                {{ form.priority|add_class:"form-select" }}
+              </div>
+              <div class="col-12">
+                <label class="form-label">Description <span class="text-danger">*</span></label>
+                {{ form.description|add_class:"form-control" }}
+                <div class="form-text">Provide as much detail as possible. Mention since when this issue exists.</div>
+                {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Location -->
+        <div class="form-section mb-4">
+          <div class="form-section-header">
+            <div class="d-flex align-items-center gap-3">
+              <div style="background:rgba(255,255,255,.15); border-radius:8px; width:36px; height:36px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-map-marker-alt"></i></div>
+              <div>
+                <div style="font-weight:700">Location Details</div>
+                <div style="font-size:12px; opacity:.65">Help authorities find the issue quickly</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-section-body">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label">Street / Area Name <span class="text-danger">*</span></label>
+                {{ form.location|add_class:"form-control" }}
+                {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors }}</div>{% endif %}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Ward Number <span class="text-danger">*</span></label>
+                {{ form.ward_number|add_class:"form-select" }}
+                {% if form.ward_number.errors %}<div class="text-danger small mt-1">{{ form.ward_number.errors }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label">Nearest Landmark</label>
+                {{ form.landmark|add_class:"form-control" }}
+                <div class="form-text">Example: "Near SBM Bank", "Opposite Government School"</div>
+              </div>
+              
+              <!-- Map Picker -->
+              <div class="col-12 mt-4">
+                <label class="form-label fw-bold"><i class="fas fa-map-marked-alt text-saffron me-2"></i>Pin Location on Map <span class="text-muted fw-normal small">(Optional)</span></label>
+                <div class="form-text mb-2">Drag the pin or click on the map to mark the exact location of the issue.</div>
+                <div id="pickerMap" style="height: 250px; border-radius: var(--radius-sm); border: 1px solid var(--gray-300); z-index: 1;"></div>
+                
+                <!-- Hidden inputs for coordinates -->
+                <input type="hidden" name="latitude" id="id_latitude" value="{% if form.latitude.value %}{{ form.latitude.value }}{% endif %}">
+                <input type="hidden" name="longitude" id="id_longitude" value="{% if form.longitude.value %}{{ form.longitude.value }}{% endif %}">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Photos -->
+        <div class="form-section mb-4">
+          <div class="form-section-header">
+            <div class="d-flex align-items-center gap-3">
+              <div style="background:rgba(255,255,255,.15); border-radius:8px; width:36px; height:36px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-camera"></i></div>
+              <div>
+                <div style="font-weight:700">Photo Evidence</div>
+                <div style="font-size:12px; opacity:.65">Photos significantly speed up resolution</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-section-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Primary Photo</label>
+                <div class="photo-upload-box" id="photo1Box">
+                  <div class="upload-options" id="options_{{ form.image.id_for_label }}">
+                    <label for="{{ form.image.id_for_label }}" style="cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--gray-600)">
+                      <i class="fas fa-cloud-upload-alt" style="font-size:32px; color:var(--gray-300)"></i>
+                      <span style="font-weight:600">Click to upload photo</span>
+                    </label>
+                    <div style="margin: 10px 0; color: var(--gray-400); font-size: 12px;">— OR —</div>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 camera-btn" data-input="{{ form.image.id_for_label }}">
+                      <i class="fas fa-camera me-1"></i> Take Photo
+                    </button>
+                    <div style="font-size:12px; margin-top: 10px;">JPG, PNG up to 5MB</div>
+                  </div>
+                  <div class="preview-container d-none" id="preview_{{ form.image.id_for_label }}">
+                    <img src="" class="img-fluid rounded mb-2" style="max-height: 150px;">
+                    <button type="button" class="btn btn-sm btn-link text-danger remove-photo" data-input="{{ form.image.id_for_label }}">Remove</button>
+                  </div>
+                  {% render_field form.image style="display:none" id=form.image.id_for_label %}
+                </div>
+                {% if form.image.errors %}<div class="text-danger small mt-1">{{ form.image.errors }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Additional Photo <span class="text-muted small">(optional)</span></label>
+                <div class="photo-upload-box">
+                  <div class="upload-options" id="options_{{ form.image2.id_for_label }}">
+                    <label for="{{ form.image2.id_for_label }}" style="cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--gray-600)">
+                      <i class="fas fa-cloud-upload-alt" style="font-size:32px; color:var(--gray-300)"></i>
+                      <span style="font-weight:600">Click to upload photo</span>
+                    </label>
+                    <div style="margin: 10px 0; color: var(--gray-400); font-size: 12px;">— OR —</div>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 camera-btn" data-input="{{ form.image2.id_for_label }}">
+                      <i class="fas fa-camera me-1"></i> Take Photo
+                    </button>
+                    <div style="font-size:12px; margin-top: 10px;">JPG, PNG up to 5MB</div>
+                  </div>
+                  <div class="preview-container d-none" id="preview_{{ form.image2.id_for_label }}">
+                    <img src="" class="img-fluid rounded mb-2" style="max-height: 150px;">
+                    <button type="button" class="btn btn-sm btn-link text-danger remove-photo" data-input="{{ form.image2.id_for_label }}">Remove</button>
+                  </div>
+                  {% render_field form.image2 style="display:none" id=form.image2.id_for_label %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; background:white; border-radius:var(--radius); padding:24px; box-shadow:var(--shadow-sm); border:1px solid var(--gray-100)">
+          <div>
+            <div style="font-weight:700; color:var(--navy)">Ready to Submit?</div>
+            <div style="font-size:13px; color:var(--gray-600)">You'll earn <strong>5 Civic Points</strong> after submission.</div>
+          </div>
+          <div class="d-flex gap-3">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn-primary-civic" id="submitBtn">
+              <i class="fas fa-paper-plane"></i> Submit Report & Earn Points
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Camera Modal -->
+<div class="modal fade" id="cameraModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content overflow-hidden" style="border-radius: 20px; border: none; background: #000;">
+      <div class="modal-body p-0 position-relative">
+        <video id="cameraVideo" autoplay playsinline style="width: 100%; height: auto; display: block;"></video>
+        <div class="camera-controls position-absolute bottom-0 start-0 end-0 p-4 d-flex justify-content-between align-items-center" style="background: linear-gradient(transparent, rgba(0,0,0,0.7));">
+          <button type="button" class="btn btn-lg btn-light rounded-circle" id="closeCamera" style="width: 50px; height: 50px;"><i class="fas fa-times"></i></button>
+          <button type="button" class="btn btn-lg btn-primary rounded-circle shadow-lg" id="capturePhoto" style="width: 70px; height: 70px; border: 4px solid white;"><i class="fas fa-camera fa-lg"></i></button>
+          <button type="button" class="btn btn-lg btn-light rounded-circle" id="switchCamera" style="width: 50px; height: 50px;"><i class="fas fa-sync"></i></button>
+        </div>
+        <div id="cameraLoading" class="position-absolute top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center bg-dark" style="z-index: 10;">
+          <div class="text-center text-white">
+            <div class="spinner-border mb-2" role="status"></div>
+            <div>Initializing Camera...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="captureCanvas" style="display:none"></canvas>
+
+<style>
+.photo-upload-box {
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius-sm);
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--gray-50);
+  transition: var(--transition);
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.photo-upload-box:hover { border-color: var(--navy-mid); background: white; }
+.camera-btn:hover { background-color: var(--navy); color: white !important; }
+.preview-container img {
+  box-shadow: var(--shadow-sm);
+  border: 2px solid white;
+}
+</style>
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Camera Logic
+  let currentStream = null;
+  let currentInputId = null;
+  let useFrontCamera = false;
+  
+  const cameraModalEl = document.getElementById('cameraModal');
+  if (!cameraModalEl) return;
+  
+  const cameraModal = new bootstrap.Modal(cameraModalEl);
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.getElementById('captureCanvas');
+  const loading = document.getElementById('cameraLoading');
+
+  async function startCamera() {
+    if (currentStream) {
+      currentStream.getTracks().forEach(track => track.stop());
+    }
+    
+    loading.classList.remove('d-none');
+    
+    const constraints = {
+      video: {
+        facingMode: useFrontCamera ? "user" : "environment",
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    };
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Your browser does not support camera access or you are not on a secure (HTTPS) connection.");
+      }
+      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      video.srcObject = currentStream;
+      loading.classList.add('d-none');
+    } catch (err) {
+      console.error("Error accessing camera:", err);
+      alert(err.message || "Could not access camera. Please ensure you've granted permissions.");
+      cameraModal.hide();
+    }
+  }
+
+  document.querySelectorAll('.camera-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      currentInputId = this.dataset.input;
+      cameraModal.show();
+      startCamera();
+    });
+  });
+
+  document.getElementById('closeCamera').addEventListener('click', () => {
+    if (currentStream) {
+      currentStream.getTracks().forEach(track => track.stop());
+    }
+    cameraModal.hide();
+  });
+
+  document.getElementById('switchCamera').addEventListener('click', () => {
+    useFrontCamera = !useFrontCamera;
+    startCamera();
+  });
+
+  document.getElementById('capturePhoto').addEventListener('click', () => {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    
+    canvas.toBlob(blob => {
+      const file = new File([blob], `camera_capture_${Date.now()}.jpg`, { type: "image/jpeg" });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      
+      const input = document.getElementById(currentInputId);
+      input.files = dataTransfer.files;
+      
+      // Show preview
+      const box = input.closest('.photo-upload-box');
+      const options = box.querySelector('.upload-options');
+      const preview = box.querySelector('.preview-container');
+      const img = preview.querySelector('img');
+      
+      img.src = URL.createObjectURL(blob);
+      options.classList.add('d-none');
+      preview.classList.remove('d-none');
+      
+      // Stop camera and close modal
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+      cameraModal.hide();
+    }, 'image/jpeg', 0.85);
+  });
+
+  // Remove photo logic
+  document.querySelectorAll('.remove-photo').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const inputId = this.dataset.input;
+      const input = document.getElementById(inputId);
+      input.value = "";
+      
+      const box = input.closest('.photo-upload-box');
+      box.querySelector('.upload-options').classList.remove('d-none');
+      box.querySelector('.preview-container').classList.add('d-none');
+    });
+  });
+
+  // File input change logic (for standard uploads)
+  ['{{ form.image.id_for_label }}', '{{ form.image2.id_for_label }}'].forEach(id => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    input.addEventListener('change', function() {
+      if (this.files && this.files[0]) {
+        const box = this.closest('.photo-upload-box');
+        const options = box.querySelector('.upload-options');
+        const preview = box.querySelector('.preview-container');
+        const img = preview.querySelector('img');
+        
+        img.src = URL.createObjectURL(this.files[0]);
+        options.classList.add('d-none');
+        preview.classList.remove('d-none');
+      }
+    });
+  });
+});
+// Submit button feedback
+document.getElementById('reportForm').addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+  btn.disabled = true;
+});
+
+// AI Auto-Categorization
+let aiSuggestTimeout;
+const titleInput = document.getElementById('id_title');
+const categorySelect = document.getElementById('id_category');
+
+if(titleInput && categorySelect) {
+  titleInput.addEventListener('input', function() {
+    clearTimeout(aiSuggestTimeout);
+    const text = this.value.trim();
+    if(text.length < 5) return;
+    
+    aiSuggestTimeout = setTimeout(() => {
+      fetch(`/reports/ai-suggest/?text=${encodeURIComponent(text)}`)
+        .then(response => response.json())
+        .then(data => {
+          if(data.category_id) {
+            categorySelect.value = data.category_id;
+            // Highlight the select to show it was auto-filled
+            categorySelect.style.borderColor = 'var(--gold-light)';
+            categorySelect.style.boxShadow = '0 0 0 0.25rem rgba(255, 193, 7, 0.25)';
+            setTimeout(() => {
+              categorySelect.style.borderColor = '';
+              categorySelect.style.boxShadow = '';
+            }, 2000);
+          }
+        });
+    }, 600); // Wait 600ms after typing stops
+  });
+}
+
+// Map Picker Logic
+document.addEventListener("DOMContentLoaded", function() {
+  // Default to Tumakuru City Center
+  var defaultLat = 13.3379;
+  var defaultLng = 77.1173;
+  
+  var latInput = document.getElementById('id_latitude');
+  var lngInput = document.getElementById('id_longitude');
+  
+  var initialLat = latInput.value ? parseFloat(latInput.value) : defaultLat;
+  var initialLng = lngInput.value ? parseFloat(lngInput.value) : defaultLng;
+
+  var map = L.map('pickerMap').setView([initialLat, initialLng], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  var marker = L.marker([initialLat, initialLng], {draggable: true}).addTo(map);
+
+  // If there wasn't a previous value, let's wait for user to click/drag
+  if(!latInput.value) {
+      marker.bindPopup("Drag me to the issue location").openPopup();
+  }
+
+  marker.on('dragend', function(e) {
+    var position = marker.getLatLng();
+    latInput.value = position.lat.toFixed(6);
+    lngInput.value = position.lng.toFixed(6);
+  });
+
+  map.on('click', function(e) {
+    marker.setLatLng(e.latlng);
+    latInput.value = e.latlng.lat.toFixed(6);
+    lngInput.value = e.latlng.lng.toFixed(6);
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}
