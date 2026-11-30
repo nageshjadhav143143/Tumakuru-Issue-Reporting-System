@@ -1,8 +1,7 @@
 # 🏛️ Tumakuru City Corporation — Public Issue Reporting System
 
-#LINK OF PROJECT:https://tumakuru-issue-reporting-system.vercel.app/
 **A professional Django-based civic engagement portal for Tumakuru City, Karnataka.**
-
+https://tumakuru-issue-reporting-system.vercel.app/
 ---
 
 ## 📋 Overview
